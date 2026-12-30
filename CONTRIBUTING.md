@@ -7,12 +7,12 @@ This repository is a collection of copy-ready Lando recipe templates. Keep recip
 Every recipe must have:
 
 - [ ] Lando 3 compatible `.lando.yml` with the Extly package header (`2012-2026` and `https://github.com/anibalsanchez/lando-stack-boilerplates`)
-- [ ] `config.php: "8.4"` and `config.database: mysql:8.4`
+- [ ] `config.php: "8.4"` and `config.database: mysql:8.0`
 - [ ] `keys: false`
 - [ ] `recipe` matching the recipe type (`lamp`, `lemp`, `laravel`, `wordpress`, `drupal11`)
 - [ ] Webroot `www` (Drupal `web`, Laravel `public`)
 - [ ] Proxy hosts: `<NEW-CONTAINER-NAME>.lndo.site`, `<NEW-CONTAINER-NAME>-pma.lndo.site`, `<NEW-CONTAINER-NAME>-mailpit.lndo.site`
-- [ ] Services: `appserver`, `database`, `pma`, `mailpit` (`type: mailpit`, `mailFrom: [appserver]`)
+- [ ] Services: `appserver`, `database`, `pma`, `mailpit` (`type: mailpit`, `mailFrom: [appserver]`); LEMP adds the nginx service `appserver_nginx` for its application proxy
 - [ ] Database credentials using `<NEW-CONTAINER-NAME>db`
 - [ ] `config/php.ini` identical across all recipes, with Xdebug 3 `mode=debug`, `start_with_request=yes`, `client_port=9099`
 - [ ] `vscode/launch.json` path mapping matching the webroot (see [customization](docs/customization.md#xdebug-and-vs-code))

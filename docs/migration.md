@@ -44,11 +44,11 @@ If you copied an older recipe into a project, update the copied files using this
 
 6. **Pin versions explicitly**:
    - `config.php: "8.4"`
-   - `config.database: mysql:8.4` (WordPress previously pinned `mysql:8.0`; LAMP, Joomla, Drupal, and Laravel previously relied on unversioned or recipe defaults)
+   - `config.database: mysql:8.0` (LAMP, Joomla, Drupal, and Laravel previously relied on unversioned or recipe defaults; WordPress already pinned MySQL 8.0)
    - `keys: false` in every recipe (LAMP previously omitted it)
 
 7. **Fixed host ports**:
-   - The templates no longer expose fixed host ports by default. Add the commented `ports`/`portforward` lines back from the updated `.lando.yml`, or use a `.lando.local.yml` override if you need `http://localhost:8080` or direct host database/mail/Redis access.
+   - The templates no longer configure fixed host port mappings by default. Add the commented `ports`/`portforward` lines back from the updated `.lando.yml`, or use a `.lando.local.yml` override if you need `http://localhost:8080` or direct host database/mail/Redis access.
    - URLs documented as `http://localhost:8080` should be updated to the project proxy URL unless you re-enable the mapping.
 
 8. **PHP configuration**:

@@ -20,7 +20,7 @@ All notable changes to this project are documented in this file.
   - `lando install-extension` and `lando install-patchtester` now use the Joomla core CLI (`www/cli/joomla.php extension:install`).
   - Patch Tester updated to 5.1.0; Kickstart updated to 9.2.0.
 - Replaced MailHog with Mailpit in all recipes and updated Joomla `dev-config` SMTP host to `mailpit`.
-- Pinned PHP 8.4 and MySQL 8.0 explicitly in all recipes, including WordPress (previously MySQL 8.0).
+- Pinned PHP 8.4 and MySQL 8.0 explicitly in all recipes.
 - Added `keys: false` to the LAMP recipe for consistency.
 - Replaced the copied full `php.ini` files with one compact canonical `config/php.ini` across all recipes; Xdebug remains `mode=debug`, `start_with_request=yes`, `client_port=9099`.
 - Removed fixed host port mappings from active configuration; they remain as commented snippets. Documented `.lando.local.yml` overrides.

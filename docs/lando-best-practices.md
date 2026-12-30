@@ -7,7 +7,7 @@ These conventions keep the six recipes predictable and safe to run side by side.
 Do not rely on recipe defaults for PHP or the database. Every `.lando.yml` pins:
 
 - PHP `8.4`
-- MySQL `8.4`
+- MySQL `8.0`
 - Apache `2.4` for Apache recipes (LEMP uses the recipe's nginx service)
 
 Explicit versions prevent surprise upgrades when Lando updates its defaults. Change a version deliberately and test the application before updating the template.

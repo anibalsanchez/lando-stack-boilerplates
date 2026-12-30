@@ -8,7 +8,8 @@
 - **Webroot:** `www`
 - **PHP:** 8.4 on nginx
 - **Database:** MySQL 8.0
-- **Services:** `appserver`, `database`, `pma`, `mailpit`
+- **Services:** `appserver` (PHP), `appserver_nginx` (nginx), `database`, `pma`, `mailpit`
+- **Proxy:** the application host proxies to `appserver_nginx`
 
 ## Setup
 

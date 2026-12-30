@@ -27,5 +27,5 @@ The Lando Laravel recipe provides Composer, the Laravel installer, and Artisan t
 ## Notes
 
 - The webroot is `public`; the VS Code mapping is `/app/public` ↔ `${workspaceRoot}/public`.
-- Redis is reachable from `appserver` as host `cache` on port 6379. No fixed host port is exposed by default; uncomment the `cache` snippet in `.lando.yml` or use `.lando.local.yml` if you need host access to port 6379.
+- Redis is reachable from `appserver` as host `cache` on port 6379. No fixed host port mapping is configured by default; uncomment the `cache` snippet in `.lando.yml` or use `.lando.local.yml` if you need host access to port 6379.
 - The compact `config/php.ini` matches all other recipes and keeps Xdebug 3 on port 9099.
