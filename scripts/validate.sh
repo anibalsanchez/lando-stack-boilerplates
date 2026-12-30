@@ -178,6 +178,7 @@ required_docs = [
     "docs/lando-best-practices.md",
     "docs/troubleshooting.md",
     "docs/migration.md",
+    "docs/pi-agent.md",
     "docs/recipes/README.md",
 ] + [f"docs/recipes/{recipe}.md" for recipe in recipes]
 for doc in required_docs:
@@ -189,6 +190,33 @@ if "# Lando Stack Boilerplates" not in readme:
     err("README.md missing project title")
 if readme and "Lando LAMP Boilerplates" in readme.splitlines()[0]:
     err("README.md still has the old title")
+
+pi_base = root / "pi" / ".lando.base.yml"
+if not pi_base.exists():
+    err("missing pi/.lando.base.yml")
+else:
+    try:
+        pi_data = yaml.safe_load(pi_base.read_text(encoding="utf-8"))
+    except Exception as exc:
+        err(f"pi/.lando.base.yml: YAML parse failed: {exc}")
+    else:
+        if not isinstance(pi_data, dict):
+            err("pi/.lando.base.yml is not a mapping")
+        else:
+            pi_tools = pi_data.get("tooling") or {}
+            pi_tooling = pi_tools.get("pi") or {}
+            if pi_tooling.get("service") != "appserver":
+                err("pi/.lando.base.yml: tooling.pi.service must be appserver")
+            db_tooling = pi_tools.get("db-anonymize") or {}
+            if db_tooling.get("service") != "appserver":
+                err("pi/.lando.base.yml: tooling.db-anonymize.service must be appserver")
+            pi_env = (((pi_data.get("services") or {}).get("appserver") or {})
+                      .get("overrides") or {}).get("environment") or {}
+            if pi_env.get("PI_CODING_AGENT_DIR") != "/user/.pi/agent":
+                err("pi/.lando.base.yml: PI_CODING_AGENT_DIR must be /user/.pi/agent")
+
+if not (root / "pi" / "db-anonymize.php").exists():
+    err("missing pi/db-anonymize.php")
 
 if errors:
     print("Validation failed:")

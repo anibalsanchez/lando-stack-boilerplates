@@ -124,6 +124,10 @@ Redis is configured as the cache service (`cache: redis`), and the Laravel recip
 
 No extra tooling commands: each recipe provides the web server (Apache or nginx), database, phpMyAdmin, and Mailpit.
 
+## Pi coding agent
+
+Copy `pi/.lando.base.yml` into a project root as `.lando.base.yml` to add an in-container `lando pi` command. The fragment installs Node and Pi in `appserver`, uses the host `~/.pi/agent` configuration through Lando's `/user` mount, and keeps sessions isolated per app container. It also adds `lando db-anonymize` for anonymizing user data after restoring a production database backup; see [Pi coding agent integration](docs/pi-agent.md) for assumptions, the per-site override, rebuild steps, and the verification checklist.
+
 ## Xdebug and VS Code
 
 Xdebug is enabled with `mode=debug`, `start_with_request=yes`, and client port **9099** in every `config/php.ini` and every `vscode/launch.json`. Path mappings match each recipe webroot:
@@ -143,7 +147,8 @@ lamp/         generic lamp recipe (Apache)
 lemp/         generic lemp recipe (nginx)
 laravel/      laravel recipe (public webroot, Redis cache)
 wordpress/    wordpress recipe + WP-CLI install script
-docs/         per-recipe guides, customization, best practices, troubleshooting, migration
+docs/         per-recipe guides, customization, best practices, troubleshooting, migration, Pi integration
+pi/           reusable Pi coding agent Lando base fragment
 scripts/      validation script
 ```
 
@@ -154,6 +159,7 @@ scripts/      validation script
 - [Lando best practices](docs/lando-best-practices.md)
 - [Troubleshooting](docs/troubleshooting.md)
 - [Migration from Lando LAMP Boilerplates](docs/migration.md)
+- [Pi coding agent integration](docs/pi-agent.md)
 
 ## License
 

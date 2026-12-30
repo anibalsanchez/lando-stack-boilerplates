@@ -6,6 +6,8 @@ All notable changes to this project are documented in this file.
 
 ### Added
 
+- Reusable `pi/.lando.base.yml` fragment for running the Pi coding agent in `appserver` with `lando pi`, including `lando db-anonymize` and `pi/db-anonymize.php` for anonymizing restored production user data, documented in `docs/pi-agent.md`.
+
 - New `lemp/` recipe using Lando's `recipe: lemp` with nginx, PHP 8.4, MySQL 8.0, Mailpit, phpMyAdmin, Xdebug, and webroot `www`.
 - Per-recipe guides under `docs/recipes/` and supporting documentation: customization, Lando best practices, troubleshooting, and migration.
 - `CONTRIBUTING.md`, `CHANGELOG.md`, `scripts/validate.sh`, and GitHub Actions validation workflow.

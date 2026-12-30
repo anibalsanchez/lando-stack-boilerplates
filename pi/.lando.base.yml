@@ -1,0 +1,65 @@
+#
+# package     Extly.Container
+# subpackage  Lando Stack Boilerplates - Pi coding agent integration
+# author      Extly, CB.
+# copyright   Copyright (C) 2012-2026 Extly, CB <team@extly.com>
+# license     MIT
+# link        https://github.com/anibalsanchez/lando-stack-boilerplates
+#
+# Copy this file to a project root as .lando.base.yml. Lando loads
+# .lando.base.yml before .lando.yml, so the site Landofile stays focused on
+# application configuration. Put site-specific overrides in .lando.local.yml.
+
+services:
+  appserver:
+    # Build runs as the mapped host user (www-data) and only when needed.
+    build:
+      - |
+        set -eu
+        if [ ! -x "$HOME/.local/bin/pi" ]; then
+          NODE_VERSION="v24.24.0"
+          PI_VERSION="1.12.0"
+          case "$(uname -m)" in
+            x86_64) NODE_ARCH="x64" ;;
+            aarch64|arm64) NODE_ARCH="arm64" ;;
+            *) echo "pi-lando: unsupported arch: $(uname -m)" >&2; exit 1 ;;
+          esac
+          NODE_BASE="https://nodejs.org/dist/${NODE_VERSION}"
+          NODE_FILE="node-${NODE_VERSION}-linux-${NODE_ARCH}.tar.gz"
+          mkdir -p "$HOME/.local" "$HOME/.pi-agent/sessions"
+          wget -qO- "${NODE_BASE}/${NODE_FILE}" \
+            | tar -xz -C "$HOME/.local" --strip-components=1
+          PATH="$HOME/.local/bin:$PATH" npm install -g --prefix "$HOME/.local" \
+            --ignore-scripts "@earendil-works/pi-coding-agent@${PI_VERSION}"
+        fi
+    overrides:
+      environment:
+        # Lando already mounts the host home directory at /user.
+        PI_CODING_AGENT_DIR: /user/.pi/agent
+        PI_CODING_AGENT_SESSION_DIR: /var/www/.pi-agent/sessions
+
+tooling:
+  pi:
+    service: appserver
+    description: Run the Pi coding agent inside appserver
+    cmd: pi
+    env:
+      PATH: /var/www/.local/bin:/usr/local/bin:/usr/bin:/bin
+
+  db-anonymize:
+    service: appserver
+    description: Dry-run or anonymize local database user data (--apply)
+    cmd: |
+      #!/bin/sh
+      set -eu
+      project_script=/app/.lando/db-anonymize.php
+      shared_script=/user/.pi/agent/lando/db-anonymize.php
+      for script in "$project_script" "$shared_script"; do
+        if [ -f "$script" ]; then
+          exec php "$script" "$@"
+        fi
+      done
+      shared_path=~/.pi/agent/lando/db-anonymize.php
+      echo "db-anonymize: missing .lando/db-anonymize.php" >&2
+      echo "install pi/db-anonymize.php at $shared_path" >&2
+      exit 1

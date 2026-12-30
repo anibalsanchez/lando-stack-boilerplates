@@ -22,6 +22,8 @@ Six parallel, self-contained recipe folders (`wordpress/`, `joomla/`, `drupal/`,
 | `*/www/` (`drupal/web/`, `laravel/public/`) | Webroot placeholder (`.gitkeep`; Joomla also ships `index.html`) |
 | `docs/` | User documentation: recipe guides, customization, best practices, troubleshooting, migration, plans |
 | `scripts/validate.sh` | Local/CI validation checks |
+| `pi/.lando.base.yml` | Reusable Pi coding agent base fragment, copied to a project as `.lando.base.yml`; adds `lando pi` and `lando db-anonymize`; see `docs/pi-agent.md` |
+| `pi/db-anonymize.php` | Shared database anonymizer for WordPress/Joomla/Laravel/Drupal core user tables; installed at `~/.pi/agent/lando/db-anonymize.php` |
 | `CONTRIBUTING.md` | Recipe parity contract and smoke-test checklist |
 | `CHANGELOG.md` | Keep a Changelog release history |
 
