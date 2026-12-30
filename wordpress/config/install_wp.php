@@ -4,7 +4,7 @@
  * @package     Extly.Container
  *
  * @author      Extly, CB. <team@extly.com>
- * @copyright   Copyright (C) 2012-2025 Extly, CB <team@extly.com>
+ * @copyright   Copyright (C) 2012-2026 Extly, CB <team@extly.com>
  * @license     MIT
  *
  * @see         https://www.extly.com

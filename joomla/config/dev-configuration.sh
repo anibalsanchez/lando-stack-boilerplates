@@ -13,7 +13,7 @@ cat configuration.php.bak | \
     sed "s/\$lifetime = '[^']\+'/\$lifetime = '150'/g" | \
     sed "s/\$sef = '[^']\+'/\$sef = '0'/g" | \
     sed "s/\$smtpauth = '[^']\+'/\$smtpauth = '0'/g" | \
-    sed "s/\$smtphost = '[^']\+'/\$smtphost = 'mailhog'/g" | \
+    sed "s/\$smtphost = '[^']\+'/\$smtphost = 'mailpit'/g" | \
     sed "s/\$smtppass = '[^']\+'/\$smtppass = ''/g" | \
     sed "s/\$smtpport = '[^']\+'/\$smtpport = '1025'/g" | \
     sed "s/\$smtpport = [0-9]+/\$smtpport = 1025/g" | \

@@ -14,7 +14,7 @@
 
             // Map the server path to local path
             "pathMappings": {
-                "/app/www": "${workspaceRoot}/www"
+                "/app/web": "${workspaceRoot}/web"
             }
         },
         {
@@ -45,7 +45,7 @@
                 "localhost:8088"
             ],
             "program": "",
-            "cwd": "${workspaceRoot}/www",
+            "cwd": "${workspaceRoot}/web",
             "port": 9099,
             "serverReadyAction": {
                 "pattern": "Development Server \\(http://localhost:([0-9]+)\\) started",

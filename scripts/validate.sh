@@ -1,0 +1,224 @@
+#!/bin/sh
+set -eu
+
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+cd "$ROOT"
+
+echo "==> Validating recipes"
+python3 - "$ROOT" <<'PY'
+import pathlib
+import re
+import sys
+
+import yaml
+
+root = pathlib.Path(sys.argv[1])
+recipes = {
+    "drupal": "web",
+    "joomla": "www",
+    "lamp": "www",
+    "lemp": "www",
+    "laravel": "public",
+    "wordpress": "www",
+}
+placeholder = "<NEW-CONTAINER-NAME>"
+errors = []
+
+
+def err(msg):
+    errors.append(msg)
+
+
+def walk_keys(node, path=()):
+    if isinstance(node, dict):
+        for key, value in node.items():
+            yield key, path
+            yield from walk_keys(value, path + (key,))
+    elif isinstance(node, list):
+        for item in node:
+            yield from walk_keys(item, path)
+
+
+configs = {}
+for recipe, webroot in recipes.items():
+    landofile = root / recipe / ".lando.yml"
+    if not landofile.exists():
+        err(f"{recipe}: missing .lando.yml")
+        continue
+    try:
+        data = yaml.safe_load(landofile.read_text(encoding="utf-8"))
+    except Exception as exc:
+        err(f"{recipe}: YAML parse failed: {exc}")
+        continue
+    if not isinstance(data, dict):
+        err(f"{recipe}: .lando.yml is not a mapping")
+        continue
+    configs[recipe] = data
+    config = data.get("config") or {}
+    if str(config.get("php")) != "8.4":
+        err(f"{recipe}: config.php must be '8.4'")
+    if str(config.get("database")) != "mysql:8.4":
+        err(f"{recipe}: config.database must be mysql:8.4")
+    if config.get("xdebug") is not True:
+        err(f"{recipe}: config.xdebug must be true")
+    if (config.get("config") or {}).get("php") != "config/php.ini":
+        err(f"{recipe}: config.config.php must be config/php.ini")
+    if str(config.get("webroot")) != webroot:
+        err(f"{recipe}: config.webroot must be {webroot}")
+    if data.get("keys") is not False:
+        err(f"{recipe}: keys must be false")
+    if str(data.get("name")) != placeholder:
+        err(f"{recipe}: name must be {placeholder}")
+
+    proxy = data.get("proxy") or {}
+    app_proxy_service = "appserver_nginx" if recipe == "lemp" else "appserver"
+    expected_proxy = {
+        app_proxy_service: placeholder + ".lndo.site",
+        "pma": placeholder + "-pma.lndo.site",
+        "mailpit": placeholder + "-mailpit.lndo.site",
+    }
+    for service, host in expected_proxy.items():
+        if host not in (proxy.get(service) or []):
+            err(f"{recipe}: proxy.{service} must include {host}")
+
+    services = data.get("services") or {}
+    for key, key_path in walk_keys(services):
+        if key in ("ports", "portforward"):
+            err(f"{recipe}: active fixed host port mapping found at services.{'.'.join(key_path + (key,))}")
+        if key == "mailhog":
+            err(f"{recipe}: mailhog service must not be present")
+    appserver = services.get("appserver") or {}
+    if appserver.get("ports"):
+        err(f"{recipe}: appserver ports must stay commented out")
+    database = services.get("database") or {}
+    if database.get("portforward") is not None:
+        err(f"{recipe}: database portforward must stay commented out")
+
+    mailpit = services.get("mailpit") or {}
+    if mailpit.get("type") != "mailpit:1.31":
+        err(f"{recipe}: services.mailpit.type must be mailpit:1.31")
+    if "appserver" not in (mailpit.get("mailFrom") or []):
+        err(f"{recipe}: services.mailpit.mailFrom must include appserver")
+
+    creds = database.get("creds") or {}
+    expected_db = placeholder + "db"
+    for field in ("user", "password", "database"):
+        if str(creds.get(field)) != expected_db:
+            err(f"{recipe}: database creds.{field} must be {expected_db}")
+
+    launch = root / recipe / "vscode" / "launch.json"
+    if not launch.exists():
+        err(f"{recipe}: missing vscode/launch.json")
+    else:
+        text = launch.read_text(encoding="utf-8")
+        if f'"/app/{webroot}"' not in text:
+            err(f"{recipe}: launch.json missing /app/{webroot} mapping")
+        if f'"${{workspaceRoot}}/{webroot}"' not in text:
+            err(f"{recipe}: launch.json missing ${{workspaceRoot}}/{webroot} mapping")
+        if '"port": 9099' not in text:
+            err(f"{recipe}: launch.json must use port 9099")
+
+# Canonical php.ini
+ini_files = [root / recipe / "config" / "php.ini" for recipe in recipes]
+canonical = ini_files[0]
+if not canonical.exists():
+    err("lamp/config/php.ini is missing")
+else:
+    canonical_bytes = canonical.read_bytes()
+    for recipe in recipes:
+        path = root / recipe / "config" / "php.ini"
+        if not path.exists():
+            err(f"{recipe}: missing config/php.ini")
+        elif path.read_bytes() != canonical_bytes:
+            err(f"{recipe}: config/php.ini differs from the canonical file")
+    ini_text = canonical.read_text(encoding="utf-8")
+    required_xdebug = [
+        "xdebug.mode = debug",
+        "xdebug.start_with_request = yes",
+        "xdebug.discover_client_host = true",
+        "xdebug.client_port = 9099",
+    ]
+    for line in required_xdebug:
+        if line not in ini_text:
+            err(f"php.ini missing required Xdebug setting: {line}")
+
+# Stale references inside recipe folders
+old_slug = "lando-lamp-boilerplate"
+for recipe in recipes:
+    folder = root / recipe
+    if not folder.is_dir():
+        err(f"missing recipe directory: {recipe}")
+        continue
+    for path in folder.rglob("*"):
+        if not path.is_file():
+            continue
+        try:
+            text = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            continue
+        if re.search(r"mailhog", text, re.IGNORECASE):
+            err(f"{path.relative_to(root)}: stale mailhog reference")
+        if old_slug in text:
+            err(f"{path.relative_to(root)}: stale old repository slug")
+        if "2012-2025" in text:
+            err(f"{path.relative_to(root)}: stale copyright year")
+
+# Unexpected recipe folders
+found_lando = {p.parent.name for p in root.glob("*/.lando.yml")}
+for name in sorted(found_lando - set(recipes)):
+    err(f"unexpected recipe directory with .lando.yml: {name}")
+
+# Required documentation
+required_docs = [
+    "README.md",
+    "AGENTS.md",
+    "CONTRIBUTING.md",
+    "CHANGELOG.md",
+    "docs/customization.md",
+    "docs/lando-best-practices.md",
+    "docs/troubleshooting.md",
+    "docs/migration.md",
+    "docs/recipes/README.md",
+] + [f"docs/recipes/{recipe}.md" for recipe in recipes]
+for doc in required_docs:
+    if not (root / doc).exists():
+        err(f"missing required documentation: {doc}")
+
+readme = (root / "README.md").read_text(encoding="utf-8") if (root / "README.md").exists() else ""
+if "# Lando Stack Boilerplates" not in readme:
+    err("README.md missing project title")
+if readme and "Lando LAMP Boilerplates" in readme.splitlines()[0]:
+    err("README.md still has the old title")
+
+if errors:
+    print("Validation failed:")
+    for message in errors:
+        print(f"  - {message}")
+    sys.exit(1)
+
+print(f"  OK: {len(recipes)} recipes and documentation validated")
+PY
+
+echo "==> Linting shell scripts"
+SHELL_FILES=$(find . -path ./.git -prune -o -name '*.sh' -print)
+for file in $SHELL_FILES; do
+    shebang=$(head -n 1 "$file")
+    case "$shebang" in
+        *bash*) bash -n "$file" ;;
+        *) sh -n "$file" ;;
+    esac
+done
+echo "  OK: shell syntax"
+
+echo "==> Linting PHP files"
+if ! command -v php >/dev/null 2>&1; then
+    echo "php is required for validation" >&2
+    exit 1
+fi
+PHP_FILES=$(find . -path ./.git -prune -o -name '*.php' -print)
+for file in $PHP_FILES; do
+    php -l "$file" >/dev/null
+done
+echo "  OK: PHP syntax"
+
+echo "Validation passed."
