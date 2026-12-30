@@ -57,8 +57,8 @@ for recipe, webroot in recipes.items():
     config = data.get("config") or {}
     if str(config.get("php")) != "8.4":
         err(f"{recipe}: config.php must be '8.4'")
-    if str(config.get("database")) != "mysql:8.4":
-        err(f"{recipe}: config.database must be mysql:8.4")
+    if str(config.get("database")) != "mysql:8.0":
+        err(f"{recipe}: config.database must be mysql:8.0")
     if config.get("xdebug") is not True:
         err(f"{recipe}: config.xdebug must be true")
     if (config.get("config") or {}).get("php") != "config/php.ini":
@@ -95,8 +95,8 @@ for recipe, webroot in recipes.items():
         err(f"{recipe}: database portforward must stay commented out")
 
     mailpit = services.get("mailpit") or {}
-    if mailpit.get("type") != "mailpit:1.31":
-        err(f"{recipe}: services.mailpit.type must be mailpit:1.31")
+    if mailpit.get("type") != "mailpit":
+        err(f"{recipe}: services.mailpit.type must be mailpit")
     if "appserver" not in (mailpit.get("mailFrom") or []):
         err(f"{recipe}: services.mailpit.mailFrom must include appserver")
 
