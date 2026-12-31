@@ -129,8 +129,8 @@ No extra tooling commands: each recipe provides the web server (Apache or nginx)
 
 ## Pi coding agent
 
-Copy `pi/.lando.base.yml` into a project root as `.lando.base.yml` to add an
-isolated `lando pi` command. Pi runs in its own Lando `node:24` container with
+Copy `pi/.lando.base.yml` and `pi/AGENTS.md into a project root, to add an isolated `lando pi`
+command. Pi runs in its own Lando `node:24` container with
 the project at `/app`. The host `~/.lando/pi` configuration is exposed at
 `/home/node/.pi`. Lando's `/user` and `/lando` mounts are masked with tmpfs,
 except `/lando/certs`, which is mapped read-only for Node's CA certificate.

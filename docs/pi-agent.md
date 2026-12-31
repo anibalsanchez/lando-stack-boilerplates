@@ -27,12 +27,13 @@ The integration assumes:
 In a project that already uses one of the recipes:
 
 ```bash
-mkdir -p ~/.lando/pi
+mkdir -p ~/.lando/pi/agent
 cp /path/to/lando-stack-boilerplates/pi/.lando.base.yml .lando.base.yml
+cp /path/to/lando-stack-boilerplates/pi/AGENTS.md AGENTS.md
 lando start
 ```
 
-Create `~/.lando/pi` before the first start so Docker does not create a root-owned host directory. Lando's CA certificate at `~/.lando/certs/LandoCA.crt` is mapped read-only into the `pi` service so Node does not warn about a missing `NODE_EXTRA_CA_CERTS` file. If your host has no CA yet, start any Lando app once to generate it. If the app is already running, apply the build and environment changes with:
+Copy both files together. `.lando.base.yml` and and `AGENTS.md` live in the project root. Create `~/.lando/pi/agent` before the first start. Lando's CA certificate at `~/.lando/certs/LandoCA.crt` is mapped read-only into the `pi` service so Node does not warn about a missing `NODE_EXTRA_CA_CERTS` file. If your host has no CA yet, start any Lando app once to generate it. If the app is already running, apply the build and environment changes with:
 
 ```bash
 lando rebuild -y
@@ -155,7 +156,7 @@ Check that:
 - **Environment file:** `~/.lando/pi/env` is sourced by `lando pi` and interactive `pi-ssh` shells when present. Do not commit it. If you prefer Lando environment variables, put provider keys in an uncommitted `.lando.local.yml` under `tooling.pi.env` rather than the shared fragment, so the PHP application does not inherit them.
 - **Home isolation:** The `pi` service replaces Lando's `/user` and `/lando` mounts with tmpfs mounts. Only `~/.lando/pi` (at `/home/node/.pi`) and `~/.lando/certs` (read-only at `/lando/certs`) are mounted from the host home directory.
 - **UID/GID:** Lando remaps the `node` service user to the host user at startup. Rootless Docker, disabled user permissions, or an SELinux policy that blocks bind mounts can prevent access to the host `~/.lando/pi` files; fix the host mount permissions or mount a dedicated config directory instead of loosening permissions.
-- **Config path portability:** The volume source uses `${HOME}/.lando/pi`. On hosts where Docker Compose does not expand `${HOME}`, override the `/home/node/.pi` volume source in `.lando.local.yml` with the absolute host path. Make sure `~/.lando/pi` exists before starting the app; otherwise Docker may create a root-owned host directory.
+- **Config path portability:** The volume source uses `${HOME}/.lando/pi`. On hosts where Docker Compose does not expand `${HOME}`, override the `/home/node/.pi` volume source in `.lando.local.yml` with the absolute host path. Make sure `~/.lando/pi` exists before starting the app.
 - **Symlinks:** Host config entries that are symlinks to paths outside `~/.lando/pi` (for example skills or prompts in another workspace directory) are not visible inside the container unless that path is also mounted.
 - **Concurrent sites:** Each Lando app has its own container, so container-local state does not collide. The host `~/.lando/pi` directory is shared across sites, including sessions at `/home/node/.pi/tasks` by default; use the per-site `PI_CODING_AGENT_SESSION_DIR` override to keep sessions separate.
 
