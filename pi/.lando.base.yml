@@ -11,55 +11,104 @@
 # application configuration. Put site-specific overrides in .lando.local.yml.
 
 services:
-  appserver:
-    # Build runs as the mapped host user (www-data) and only when needed.
-    build:
-      - |
-        set -eu
-        if [ ! -x "$HOME/.local/bin/pi" ]; then
-          NODE_VERSION="v24.24.0"
-          PI_VERSION="1.12.0"
-          case "$(uname -m)" in
-            x86_64) NODE_ARCH="x64" ;;
-            aarch64|arm64) NODE_ARCH="arm64" ;;
-            *) echo "pi-lando: unsupported arch: $(uname -m)" >&2; exit 1 ;;
-          esac
-          NODE_BASE="https://nodejs.org/dist/${NODE_VERSION}"
-          NODE_FILE="node-${NODE_VERSION}-linux-${NODE_ARCH}.tar.gz"
-          mkdir -p "$HOME/.local" "$HOME/.pi-agent/sessions"
-          wget -qO- "${NODE_BASE}/${NODE_FILE}" \
-            | tar -xz -C "$HOME/.local" --strip-components=1
-          PATH="$HOME/.local/bin:$PATH" npm install -g --prefix "$HOME/.local" \
-            --ignore-scripts "@earendil-works/pi-coding-agent@${PI_VERSION}"
-        fi
+  # Lando's node:24 service supplies Node, npm, and build tools. Pi and its
+  # optional npm tools are installed in pinned run steps.
+  pi:
+    type: node:24
     overrides:
       environment:
-        # Lando already mounts the host home directory at /user.
-        PI_CODING_AGENT_DIR: /user/.pi/agent
-        PI_CODING_AGENT_SESSION_DIR: /var/www/.pi-agent/sessions
+        PI_CODING_AGENT_DIR: "/home/node/.pi/agent"
+        PI_CODING_AGENT_SESSION_DIR: "/home/node/.pi/tasks"
+        PI_MEMORY_DIR: "/home/node/.pi/agent/memory"
+      volumes:
+        # Replace Lando's default $HOME:/user mount with an empty tmpfs.
+        - type: tmpfs
+          target: /user
+        # Replace the host ~/.lando mount with an empty tmpfs.
+        - type: tmpfs
+          target: /lando
+        # Expose the Lando CA certs read-only so Node can load them.
+        - type: bind
+          source: "${HOME}/.lando/certs"
+          target: /lando/certs
+          read_only: true
+        # Expose only the host Pi directory under ~/.lando.
+        - "${HOME}/.lando/pi:/home/node/.pi"
+    run:
+      - |
+        line='[ -f /home/node/.pi/env ] && source /home/node/.pi/env'
+        target=/home/node/.bashrc
+        grep -Fqx "$line" "$target" || echo "$line" >> "$target"
+      - npm install -g @colbymchenry/codegraph@1.6.7
+      - npm install -g @tobilu/qmd@2.9.0
+      - npm install -g --ignore-scripts @earendil-works/pi-coding-agent@1.12.0
+      - |
+        if [ -f /home/node/.pi/agent/npm/package.json ]; then
+          cd /home/node/.pi/agent/npm && npm install
+        fi
 
 tooling:
   pi:
-    service: appserver
-    description: Run the Pi coding agent inside appserver
-    cmd: pi
-    env:
-      PATH: /var/www/.local/bin:/usr/local/bin:/usr/bin:/bin
+    service: pi
+    description: Run the isolated Pi coding agent
+    cmd: |
+      #!/bin/bash
+      set -e
+      if [ -f /home/node/.pi/env ]; then
+        set -a
+        . /home/node/.pi/env
+        set +a
+      fi
+      exec pi "$@"
+    dir: /app
+  pi-ssh:
+    service: pi
+    description: Run bash console
+    cmd: bash
+    dir: /app
 
   db-anonymize:
     service: appserver
-    description: Dry-run or anonymize local database user data (--apply)
+    description: Run the project SQL anonymization profile (--apply)
     cmd: |
       #!/bin/sh
       set -eu
-      project_script=/app/.lando/db-anonymize.php
-      shared_script=/user/.pi/agent/lando/db-anonymize.php
-      for script in "$project_script" "$shared_script"; do
-        if [ -f "$script" ]; then
-          exec php "$script" "$@"
-        fi
-      done
-      shared_path=~/.pi/agent/lando/db-anonymize.php
-      echo "db-anonymize: missing .lando/db-anonymize.php" >&2
-      echo "install pi/db-anonymize.php at $shared_path" >&2
-      exit 1
+      sql=/app/config/db-anonymize.sql
+      if [ ! -f "$sql" ]; then
+        echo "db-anonymize: missing $sql" >&2
+        echo "Add config/db-anonymize.sql from the framework recipe." >&2
+        exit 1
+      fi
+      if [ "${1:-}" != "--apply" ]; then
+        echo "SQL profile: $sql"
+        echo "Review it, then run: lando db-anonymize --apply"
+        exit 0
+      fi
+      if ! creds=$(php -r '
+        $i = json_decode(getenv("LANDO_INFO"), true);
+        if (!is_array($i) || !isset($i["database"])) {
+          exit(1);
+        }
+        $c = $i["database"]["internal_connection"] ?? null;
+        $d = $i["database"]["creds"] ?? null;
+        if (!is_array($c) || !is_array($d)) {
+          exit(1);
+        }
+        printf(
+          "DB_HOST=%s\nDB_PORT=%s\nDB_USER=%s\nDB_PASSWORD=%s\nDB_NAME=%s\n",
+          escapeshellarg($c["host"] ?? ""),
+          escapeshellarg($c["port"] ?? "3306"),
+          escapeshellarg($d["user"] ?? ""),
+          escapeshellarg($d["password"] ?? ""),
+          escapeshellarg($d["database"] ?? "")
+        );
+      '); then
+        echo "db-anonymize: missing LANDO_INFO database credentials" >&2
+        exit 1
+      fi
+      eval "$creds"
+      MYSQL_PWD="$DB_PASSWORD" mysql \
+        --host="$DB_HOST" \
+        --port="$DB_PORT" \
+        --user="$DB_USER" \
+        "$DB_NAME" < "$sql"

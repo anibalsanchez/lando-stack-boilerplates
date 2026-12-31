@@ -30,8 +30,13 @@ lando install
 | `lando wp ...` | WP-CLI provided by the Lando recipe |
 | `lando composer ...` | Composer provided by the Lando recipe |
 
+## Database anonymization
+
+After restoring a production backup, review `config/db-anonymize.sql` (change the `wp_` table prefix if needed) and run `lando db-anonymize`, then `lando db-anonymize --apply`. The profile clears passwords, so set a local login with `lando wp user update 1 --user_pass=...` afterwards. See [Pi coding agent integration](../pi-agent.md#database-anonymization-after-a-production-restore).
+
 ## Notes
 
 - The webroot is `www`; the VS Code mapping is `/app/www` ↔ `${workspaceRoot}/www`.
 - Mail from WordPress is routed through Mailpit via the `mailFrom` configuration.
-- Change the admin credentials in `config/install_wp.php` before provisioning if you need different local defaults.
+- Change the admin credentials in `config/install_wp.php` before
+  provisioning if you need different local defaults.

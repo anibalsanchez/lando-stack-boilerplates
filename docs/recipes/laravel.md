@@ -24,6 +24,10 @@ lando start
 
 The Lando Laravel recipe provides Composer, the Laravel installer, and Artisan tooling (for example `lando composer`, `lando artisan`). The template does not install application dependencies during build.
 
+## Database anonymization
+
+After restoring a production backup, review `config/db-anonymize.sql` and run `lando db-anonymize`, then `lando db-anonymize --apply`. The profile clears passwords, so reset a local password with Artisan afterwards. Uncomment the Sanctum token cleanup line if that table exists. See [Pi coding agent integration](../pi-agent.md#database-anonymization-after-a-production-restore).
+
 ## Notes
 
 - The webroot is `public`; the VS Code mapping is `/app/public` ↔ `${workspaceRoot}/public`.

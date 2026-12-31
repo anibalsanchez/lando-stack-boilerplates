@@ -25,6 +25,10 @@ lando start
 
 The `drupal11` Lando recipe provides Composer and drush tooling (for example `lando composer` and `lando drush`). No custom tooling commands are added in this template.
 
+## Database anonymization
+
+After restoring a production backup, review `config/db-anonymize.sql` and run `lando db-anonymize`, then `lando db-anonymize --apply`. The profile clears passwords, so reset a local password with drush afterwards. See [Pi coding agent integration](../pi-agent.md#database-anonymization-after-a-production-restore).
+
 ## Notes
 
 - The VS Code mapping is `/app/web` ↔ `${workspaceRoot}/web`.

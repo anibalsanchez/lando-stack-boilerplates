@@ -205,18 +205,70 @@ else:
         else:
             pi_tools = pi_data.get("tooling") or {}
             pi_tooling = pi_tools.get("pi") or {}
-            if pi_tooling.get("service") != "appserver":
-                err("pi/.lando.base.yml: tooling.pi.service must be appserver")
+            if pi_tooling.get("service") != "pi":
+                err("pi/.lando.base.yml: tooling.pi.service must be pi")
             db_tooling = pi_tools.get("db-anonymize") or {}
             if db_tooling.get("service") != "appserver":
                 err("pi/.lando.base.yml: tooling.db-anonymize.service must be appserver")
-            pi_env = (((pi_data.get("services") or {}).get("appserver") or {})
-                      .get("overrides") or {}).get("environment") or {}
-            if pi_env.get("PI_CODING_AGENT_DIR") != "/user/.pi/agent":
-                err("pi/.lando.base.yml: PI_CODING_AGENT_DIR must be /user/.pi/agent")
+            db_cmd = str(db_tooling.get("cmd") or "")
+            if "/app/config/db-anonymize.sql" not in db_cmd:
+                err("pi/.lando.base.yml: db-anonymize must use /app/config/db-anonymize.sql")
+            if "--apply" not in db_cmd:
+                err("pi/.lando.base.yml: db-anonymize must require --apply")
+            pi_service = (pi_data.get("services") or {}).get("pi") or {}
+            if pi_service.get("type") != "node:24":
+                err("pi/.lando.base.yml: services.pi.type must be node:24")
+            if pi_service.get("build_as_root"):
+                err("pi/.lando.base.yml: no network installs in build_as_root")
+            pi_overrides = pi_service.get("overrides") or {}
+            pi_env = pi_overrides.get("environment") or {}
+            expected_env = {
+                "PI_CODING_AGENT_DIR": "/home/node/.pi/agent",
+                "PI_CODING_AGENT_SESSION_DIR": "/home/node/.pi/tasks",
+                "PI_MEMORY_DIR": "/home/node/.pi/agent/memory",
+            }
+            for key, value in expected_env.items():
+                if pi_env.get(key) != value:
+                    err(f"pi/.lando.base.yml: {key} must be {value}")
+            pi_run = "\n".join(str(cmd) for cmd in (pi_service.get("run") or []))
+            for package in [
+                "@earendil-works/pi-coding-agent@1.12.0",
+                "@colbymchenry/codegraph@1.6.7",
+                "@tobilu/qmd@2.9.0",
+            ]:
+                if package not in pi_run:
+                    err(f"pi/.lando.base.yml: run steps must pin {package}")
+            masked = set()
+            config_mount = False
+            certs_mount = False
+            for volume in pi_overrides.get("volumes") or []:
+                if isinstance(volume, dict) and volume.get("type") == "tmpfs":
+                    masked.add(volume.get("target"))
+                if isinstance(volume, str) and volume == "${HOME}/.lando/pi:/home/node/.pi":
+                    config_mount = True
+                if (
+                    isinstance(volume, dict)
+                    and volume.get("type") == "bind"
+                    and volume.get("source") == "${HOME}/.lando/certs"
+                    and volume.get("target") == "/lando/certs"
+                    and volume.get("read_only") is True
+                ):
+                    certs_mount = True
+            if not { "/user", "/lando"}.issubset(masked):
+                err("pi/.lando.base.yml: pi service must mask /user and /lando with tmpfs")
+            if not certs_mount:
+                err("pi/.lando.base.yml: pi service must mount ~/.lando/certs read-only at /lando/certs")
+            if not config_mount:
+                err("pi/.lando.base.yml: pi service must mount ~/.lando/pi at /home/node/.pi")
 
-if not (root / "pi" / "db-anonymize.php").exists():
-    err("missing pi/db-anonymize.php")
+for platform in ["drupal", "joomla", "laravel", "wordpress"]:
+    sql_path = root / platform / "config" / "db-anonymize.sql"
+    if not sql_path.exists():
+        err(f"missing {platform}/config/db-anonymize.sql")
+    else:
+        sql_text = sql_path.read_text(encoding="utf-8")
+        if "START TRANSACTION;" not in sql_text or "COMMIT;" not in sql_text:
+            err(f"{platform}/config/db-anonymize.sql must wrap updates in a transaction")
 
 if errors:
     print("Validation failed:")

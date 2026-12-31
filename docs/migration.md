@@ -58,6 +58,10 @@ If you copied an older recipe into a project, update the copied files using this
 9. **Laravel build step**:
    - Remove any local `build_as_root` command that runs `composer global require laravel/installer`; the Lando Laravel recipe handles Composer and Artisan tooling, and the recipes no longer install packages during build.
 
+## Database anonymization SQL profiles
+
+WordPress, Joomla, Drupal, and Laravel recipes now include `config/db-anonymize.sql`. Copy the matching file into an existing project's `config/` folder to use the `lando db-anonymize` workflow. Review table prefixes and add custom tables before running `lando db-anonymize --apply`; the sample profiles clear passwords.
+
 ## New LEMP recipe
 
 Add a LEMP stack by copying `lemp/.` from the updated repository. It uses `recipe: lemp` (nginx), PHP 8.4, MySQL 8.0, Mailpit, phpMyAdmin, and webroot `www`.

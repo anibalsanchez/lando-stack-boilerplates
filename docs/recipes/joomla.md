@@ -45,6 +45,10 @@ lando install
 
 `lando unite-restore-s3` drops and recreates the database and deletes everything under the webroot without prompting. Use it only for a deliberate full reset.
 
+## Database anonymization
+
+After restoring a production backup, review `config/db-anonymize.sql` (replace `jos_` with the `$dbprefix` from `configuration.php`) and run `lando db-anonymize`, then `lando db-anonymize --apply`. The profile clears passwords, so reset a local admin password afterwards. See [Pi coding agent integration](../pi-agent.md#database-anonymization-after-a-production-restore).
+
 ## Notes
 
 - The webroot is `www`; the VS Code mapping is `/app/www` ↔ `${workspaceRoot}/www`.

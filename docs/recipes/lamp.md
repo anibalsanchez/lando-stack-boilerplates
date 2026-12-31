@@ -21,6 +21,6 @@ lando start
 
 ## Notes
 
-- No custom tooling commands are added; use `lando composer`, `lando php`, `lando mysql`, and the recipe defaults.
+- The recipe adds no custom tooling commands; use `lando composer`, `lando php`, `lando mysql`, and the recipe defaults.
 - The webroot is `www`; the VS Code mapping is `/app/www` ↔ `${workspaceRoot}/www`.
 - Use the [LEMP recipe](lemp.md) when the application requires nginx instead of Apache.

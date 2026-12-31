@@ -12,16 +12,17 @@ Pre-configured [Lando](https://docs.lando.dev/) 3 recipes for local development 
 
 ## How it works
 
-Every recipe folder ships the same baseline files:
+Every recipe folder ships the common baseline files, and the four framework recipes add a SQL anonymization profile:
 
 | File | Purpose |
 | --- | --- |
 | `.lando.yml` | Lando recipe, services, proxy URLs, database credentials, and tooling commands |
 | `config/php.ini` | Compact PHP 8.4 overrides (Xdebug enabled on port 9099) |
+| `config/db-anonymize.sql` | Sample SQL anonymization profile (WordPress, Joomla, Drupal, and Laravel) |
 | `vscode/launch.json` | VS Code PHP/Xdebug launch configurations |
 | `www/` (`web/` in Drupal, `public/` in Laravel) | Document root placeholder to copy into the project |
 
-Common baseline: PHP 8.4, MySQL 8.0, Apache 2.4 (nginx in LEMP), Xdebug 3 on port 9099, phpMyAdmin (`pma`), and Mailpit. Laravel adds a Redis cache service. All recipes disable SSH key loading (`keys: false`) and pin explicit service versions.
+Common baseline: PHP 8.4, MySQL 8.0, Apache 2.4 (nginx in LEMP), Xdebug 3 on port 9099, phpMyAdmin (`pma`), and Mailpit. Laravel adds a Redis cache service. All recipes disable SSH key loading (`keys: false`) and pin PHP 8.4 and MySQL 8.0 explicitly.
 
 ## Available recipes
 
@@ -79,7 +80,7 @@ Default database settings, identical in all recipes:
 | Database / user / password | `<project-name>db` |
 | Internal port | `3306` (MySQL 8.0) |
 
-No fixed host port mappings are configured by default, so several projects can run at the same time; Lando assigns available host ports where a service publishes one. To pin a mapping such as `http://localhost:8080`, uncomment the commented `ports`/`portforward` block in `.lando.yml` or override it locally with `.lando.local.yml`. Run `lando info` to see the current connection details.
+By default, no fixed host port mappings are configured, so several projects can run at the same time. Lando assigns available host ports where a service exposes one. To pin a mapping such as `http://localhost:8080`, uncomment the commented `ports`/`portforward` block in `.lando.yml` or override it locally with `.lando.local.yml`. Run `lando info` to see the current connection details.
 
 ## Common commands
 
@@ -118,7 +119,9 @@ The `drupal11` recipe provides Composer and drush tooling. The webroot is `web/`
 
 ### Laravel
 
-Redis is configured as the cache service (`cache: redis`), and the Laravel recipe provides Composer, Artisan (`lando artisan`), and Laravel installer tooling.
+Redis is configured as the cache service (`cache: redis`), and the Laravel
+recipe provides Composer, Artisan (`lando artisan`), and Laravel installer
+tooling.
 
 ### LAMP / LEMP
 
@@ -126,11 +129,22 @@ No extra tooling commands: each recipe provides the web server (Apache or nginx)
 
 ## Pi coding agent
 
-Copy `pi/.lando.base.yml` into a project root as `.lando.base.yml` to add an in-container `lando pi` command. The fragment installs Node and Pi in `appserver`, uses the host `~/.pi/agent` configuration through Lando's `/user` mount, and keeps sessions isolated per app container. It also adds `lando db-anonymize` for anonymizing user data after restoring a production database backup; see [Pi coding agent integration](docs/pi-agent.md) for assumptions, the per-site override, rebuild steps, and the verification checklist.
+Copy `pi/.lando.base.yml` into a project root as `.lando.base.yml` to add an
+isolated `lando pi` command. Pi runs in its own Lando `node:24` container with
+the project at `/app`. The host `~/.lando/pi` configuration is exposed at
+`/home/node/.pi`. Lando's `/user` and `/lando` mounts are masked with tmpfs,
+except `/lando/certs`, which is mapped read-only for Node's CA certificate.
+The fragment also adds `lando db-anonymize` to run the framework's
+`config/db-anonymize.sql` profile after restoring a production database backup.
+See [Pi coding agent integration](docs/pi-agent.md) for assumptions, the
+isolation boundary, the per-site override, rebuild steps, and the verification
+checklist.
 
 ## Xdebug and VS Code
 
-Xdebug is enabled with `mode=debug`, `start_with_request=yes`, and client port **9099** in every `config/php.ini` and every `vscode/launch.json`. Path mappings match each recipe webroot:
+Xdebug is enabled with `mode=debug`, `start_with_request=yes`, and client port
+**9099** in every `config/php.ini` and every `vscode/launch.json`. Path mappings
+match each recipe webroot:
 
 | Recipe | Container path | Workspace path |
 | --- | --- | --- |
@@ -147,7 +161,8 @@ lamp/         generic lamp recipe (Apache)
 lemp/         generic lemp recipe (nginx)
 laravel/      laravel recipe (public webroot, Redis cache)
 wordpress/    wordpress recipe + WP-CLI install script
-docs/         per-recipe guides, customization, best practices, troubleshooting, migration, Pi integration
+docs/         per-recipe guides, customization, best practices,
+              troubleshooting, migration, Pi integration
 pi/           reusable Pi coding agent Lando base fragment
 scripts/      validation script
 ```

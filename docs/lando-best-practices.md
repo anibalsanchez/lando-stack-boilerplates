@@ -32,7 +32,7 @@ Hardcoded ports (`8080:80`, `3306`, `1025`, `6379`) cause conflicts when several
 
 ## Use recipe configuration before service overrides
 
-Set the database type through `config.database` and keep `services` overrides to credentials and intentionally added services. Remove commented legacy snippets instead of carrying dead configuration.
+Set the database type through `config.database` and keep `services` overrides to credentials and intentionally added services. Remove old commented snippets that are no longer used.
 
 ## Keep build steps minimal and offline-friendly
 

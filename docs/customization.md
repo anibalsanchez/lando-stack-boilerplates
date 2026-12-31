@@ -44,10 +44,10 @@ Edit the top-level `proxy:` block to use different hostnames.
 
 Fixed host ports are kept as commented blocks in `.lando.yml` so they can be enabled when needed:
 
-- `services.appserver` — `ports: - "8080:80"`
-- `services.database` — `portforward: 3306`
-- `services.mailpit` — `portforward: 1025`
-- Laravel `services.cache` — `portforward: 6379`
+- `services.appserver`: `ports: - "8080:80"`
+- `services.database`: `portforward: 3306`
+- `services.mailpit`: `portforward: 1025`
+- Laravel `services.cache`: `portforward: 6379`
 
 Uncomment them, or prefer a project-local `.lando.local.yml` override that is not committed to your application repository:
 
@@ -64,17 +64,17 @@ Run `lando rebuild` after changing service configuration. `lando info` shows the
 
 ## Email testing
 
-Mail exposure uses the Mailpit Lando plugin. Install it once per machine:
+All recipes use the Mailpit Lando plugin for email testing. Install it once per machine:
 
 ```bash
 lando plugin-add @lando/mailpit
 ```
 
-The Mailpit service in every recipe sends mail from `appserver` to the Mailpit UI at `<project>-mailpit.lndo.site`. PHP `mail()` works automatically through the `mailFrom` configuration. Joomla's `lando dev-config` points SMTP at `mailpit:1025`.
+Every recipe sends mail from `appserver` to the Mailpit service, with the web UI at `<project>-mailpit.lndo.site`. PHP `mail()` works through the `mailFrom` configuration. Joomla's `lando dev-config` points SMTP at `mailpit:1025`.
 
 ## PHP configuration
 
-Each recipe ships the same compact `config/php.ini`, mounted through `config.config.php`. It sets memory and upload limits, error handling, session defaults, and the Xdebug 3 configuration:
+Each recipe ships the same compact `config/php.ini`, mounted through the `config.config.php` setting in `.lando.yml`. It sets memory and upload limits, error handling, session defaults, and the Xdebug 3 configuration:
 
 ```ini
 [XDebug]
@@ -85,6 +85,17 @@ xdebug.client_port = 9099
 ```
 
 Add project-specific overrides to your copy of `config/php.ini` and run `lando rebuild`.
+
+## Database anonymization
+
+WordPress, Joomla, Drupal, and Laravel recipes include `config/db-anonymize.sql`. Review the table names and add project-specific SQL before applying it:
+
+```bash
+lando db-anonymize          # prints the SQL profile path; no data changes
+lando db-anonymize --apply  # runs the profile against the local Lando database
+```
+
+The sample profiles clear passwords, so reset a local admin password after applying one. See [Pi coding agent integration](pi-agent.md#database-anonymization-after-a-production-restore) for table details and prefix notes.
 
 ## Xdebug and VS Code
 

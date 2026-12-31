@@ -23,6 +23,6 @@ lando start
 ## Notes
 
 - This recipe is Apache-free: there is no `a2enmod` build step.
-- No custom tooling commands are added; use `lando composer`, `lando php`, `lando mysql`, and the recipe defaults.
+- The recipe adds no custom tooling commands; use `lando composer`, `lando php`, `lando mysql`, and the recipe defaults.
 - The webroot is `www`; the VS Code mapping is `/app/www` ↔ `${workspaceRoot}/www`.
 - Use the [LAMP recipe](lamp.md) when the application requires Apache.

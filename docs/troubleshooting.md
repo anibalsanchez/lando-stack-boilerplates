@@ -52,9 +52,13 @@ Check that Docker is running and has file-sharing access to the project director
 
 The database host is `database`, not `localhost`. Credentials are `<project>db` for the database, user, and password. Confirm values with `lando info`. If you changed the database version or credentials, run `lando rebuild`; the database container may need to be recreated.
 
+## Database anonymization fails
+
+`lando db-anonymize` runs `config/db-anonymize.sql` inside `appserver`. If the SQL fails, check the table prefix in the file (`wp_` for WordPress, `jos_` for Joomla), confirm the backup restore finished, and review the table names. Fix the file and run `lando db-anonymize --apply` again. The sample profiles clear passwords; reset a local admin account with the framework CLI after applying them.
+
 ## Permission issues
 
-Ensure Docker has the required file-sharing permissions for the project directory. Files created inside the container may be owned by the container user; adjust ownership or permissions in your host project as needed.
+Check that Docker has the required file-sharing permissions for the project directory. Files created inside the container may be owned by the container user; adjust ownership or permissions in your host project as needed.
 
 ## Joomla CLI commands fail
 
